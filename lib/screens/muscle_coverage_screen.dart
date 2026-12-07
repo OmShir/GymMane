@@ -115,9 +115,9 @@ class MuscleCoverageScreen extends StatelessWidget {
                 Row(children: [
                   _legendDot(idleMuscle(gc), _s('None', 'بدون تمرین'), gc),
                   const SizedBox(width: 14),
-                  _legendDot(heatRamp(gc, fit.heatTone)[1], _s('Low', 'کم'), gc),
+                  _legendDot(heatColor(gc, 0.25), _s('Low', 'کم'), gc),
                   const SizedBox(width: 14),
-                  _legendDot(heatRamp(gc, fit.heatTone).last, _s('Higher coverage', 'پوشش بیشتر'), gc),
+                  _legendDot(heatColor(gc, 0.75), _s('Higher coverage', 'پوشش بیشتر'), gc),
                 ]),
               ],
             ),
