@@ -30,6 +30,24 @@ class MuscleCoverageScreen extends StatelessWidget {
     return fit.routineSets(routine, slot);
   }
 
+  Map<String, double> _completedCoverage28d() {
+    final out = <String, double>{};
+    final start = DateTime.now().subtract(const Duration(days: 28));
+    for (final session in fit.sessions) {
+      if (session.day.isBefore(start) || session.day.isAfter(DateTime.now())) continue;
+      for (final exercise in session.exercises) {
+        if (!fit.countsForMuscles(exercise.id)) continue;
+        final sets = exercise.workingSets.length;
+        if (sets <= 0) continue;
+        // LoggedExercise stores the primary muscle at the time of logging.
+        // Count only that directly recorded attribution; do not infer
+        // secondary-muscle work from incomplete historical metadata.
+        out[exercise.primary] = (out[exercise.primary] ?? 0) + sets;
+      }
+    }
+    return out;
+  }
+
   Map<String, double> _weeklyCoverage() {
     final out = <String, double>{};
     final frequency = <String, int>{};
@@ -76,6 +94,8 @@ class MuscleCoverageScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final coverage = _weeklyCoverage();
+    final completed = _completedCoverage28d();
+    final completedMuscles = [...kMuscles]..sort((a, b) => (completed[b.id] ?? 0).compareTo(completed[a.id] ?? 0));
     final muscles = [...kMuscles]..sort((a, b) => (coverage[a.id] ?? 0).compareTo(coverage[b.id] ?? 0));
     final missing = muscles.where((m) => (coverage[m.id] ?? 0) <= 0).toList();
     final low = muscles.where((m) {
@@ -140,6 +160,52 @@ class MuscleCoverageScreen extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(child: _metric(gc, kMuscles.length.toString(), _s('Muscle groups', 'گروه عضلانی'))),
           ]),
+          const SizedBox(height: 18),
+          Text(_s('Completed training · last 28 days', 'تمرین ثبت‌شده · ۲۸ روز گذشته'), style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text)),
+          const SizedBox(height: 6),
+          Text(
+            _s('Based on completed workout logs and their recorded primary-muscle labels. Secondary-muscle contribution is intentionally excluded here.', 'بر اساس جلسات ثبت‌شده و عضله اصلی ذخیره‌شده برای هر حرکت. سهم عضلات ثانویه در این بخش عمداً محاسبه نشده است.'),
+            style: AppTheme.s(12, color: gc.textSecondary),
+          ),
+          const SizedBox(height: 8),
+          SoftCard(
+            radius: 20,
+            child: Column(children: [
+              for (final muscle in completedMuscles)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  child: Row(children: [
+                    Expanded(child: Text(t.muscle(muscle.id), style: AppTheme.s(12, weight: FontWeight.w600, color: gc.text))),
+                    SizedBox(
+                      width: 92,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: LinearProgressIndicator(
+                          minHeight: 6,
+                          value: ((completed[muscle.id] ?? 0) / 12).clamp(0.0, 1.0),
+                          backgroundColor: gc.bgRaised2,
+                          color: (completed[muscle.id] ?? 0) <= 0 ? gc.danger : gc.sage,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 38,
+                      child: Text(
+                        (completed[muscle.id] ?? 0).toStringAsFixed(0),
+                        textAlign: TextAlign.end,
+                        style: AppTheme.s(11, weight: FontWeight.w700, color: gc.textSecondary),
+                      ),
+                    ),
+                  ]),
+                ),
+              if (completed.values.fold<double>(0, (a, b) => a + b) == 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(_s('No completed working sets found in this period.', 'در این بازه ست تمرینی ثبت‌شده‌ای پیدا نشد.'), style: AppTheme.s(12, color: gc.textSecondary)),
+                ),
+            ]),
+          ),
           const SizedBox(height: 18),
           Text(_s('Coverage by muscle', 'میزان پوشش هر عضله'), style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text)),
           const SizedBox(height: 8),
