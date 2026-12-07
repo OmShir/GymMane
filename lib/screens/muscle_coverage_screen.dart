@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../catalog/exercise_catalog.dart';
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';
+import '../models/workout.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -20,6 +21,14 @@ class MuscleCoverageScreen extends StatelessWidget {
   };
 
   String _s(String en, String fa) => appLanguage == 'fa' ? fa : en;
+
+  int _workingSets(Routine routine, String slot) {
+    final planned = routine.plan[slot];
+    if (planned != null && planned.isNotEmpty) {
+      return planned.where((set) => set.kind != SetKind.warmup).length;
+    }
+    return fit.routineSets(routine, slot);
+  }
 
   Map<String, double> _weeklyCoverage() {
     final out = <String, double>{};
@@ -52,7 +61,8 @@ class MuscleCoverageScreen extends StatelessWidget {
       if (routine == null || routine.archived) continue;
       for (final item in fit.routineSlots(routine)) {
         if (!fit.countsForMuscles(item.ex.id)) continue;
-        final sets = fit.routineSets(routine, item.slot) * entry.value;
+        final sets = _workingSets(routine, item.slot) * entry.value;
+        if (sets <= 0) continue;
         out[item.ex.primary] = (out[item.ex.primary] ?? 0) + sets;
         for (final muscle in item.ex.secondary) {
           out[muscle] = (out[muscle] ?? 0) + sets * 0.5;
