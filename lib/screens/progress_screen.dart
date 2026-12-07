@@ -67,6 +67,7 @@ class ProgressScreen extends StatelessWidget {
       _heroRow(context, gc, change, bw),
       _consistency(context, gc),
       _totals(gc),
+      _coverageEntry(gc),
       const _MuscleMapCard(),
       if (fit.sessions.isNotEmpty) const MuscleRadarCard(),
       ..._blocks(context, gc, bw, split, prs),
@@ -118,6 +119,8 @@ class ProgressScreen extends StatelessWidget {
             const SizedBox(height: 12),
             _totals(gc),
             const SizedBox(height: 12),
+            _coverageEntry(gc),
+            const SizedBox(height: 12),
             const _MuscleMapCard(),
             if (fit.sessions.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -136,6 +139,30 @@ class ProgressScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _coverageEntry(GymColors gc) => GestureDetector(
+        onTap: () => fit.pushRoute('muscle-coverage'),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: gc.bgRaised,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: gc.border.withValues(alpha: 0.6)),
+          ),
+          child: Row(children: [
+            Icon(PhosphorIconsBold.personSimpleRun, size: 22, color: gc.accent),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Muscle coverage analyzer',
+                  style: AppTheme.f(14, weight: FontWeight.w800, color: gc.text)),
+              const SizedBox(height: 3),
+              Text('Find gaps in your planned routines and review exercise suggestions',
+                  style: AppTheme.s(11, color: gc.textSecondary)),
+            ])),
+            Icon(PhosphorIconsBold.caretRight, size: 18, color: gc.textSecondary),
+          ]),
+        ),
+      );
 
   Widget _headerActions(BuildContext context, GymColors gc) {
     Widget half(String label, VoidCallback onTap, List<Widget> children, EdgeInsets pad) => Semantics(
