@@ -153,10 +153,10 @@ class ProgressScreen extends StatelessWidget {
             Icon(PhosphorIconsBold.personSimpleRun, size: 22, color: gc.accent),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Muscle coverage analyzer',
+              Text(appLanguage == 'fa' ? 'تحلیل‌گر پوشش عضلات' : 'Muscle coverage analyzer',
                   style: AppTheme.f(14, weight: FontWeight.w800, color: gc.text)),
               const SizedBox(height: 3),
-              Text('Find gaps in your planned routines and review exercise suggestions',
+              Text(appLanguage == 'fa' ? 'کمبودهای برنامه تمرینی و حرکات پیشنهادی را بررسی کن' : 'Find gaps in your planned routines and review exercise suggestions',
                   style: AppTheme.s(11, color: gc.textSecondary)),
             ])),
             Icon(PhosphorIconsBold.caretRight, size: 18, color: gc.textSecondary),
