@@ -7,7 +7,7 @@ import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/body_map.dart';
-import '../widgets/glass.dart';
+import '../widgets/ui_kit.dart';
 
 class MuscleCoverageScreen extends StatelessWidget {
   const MuscleCoverageScreen({super.key});
@@ -19,15 +19,21 @@ class MuscleCoverageScreen extends StatelessWidget {
     'abdomen': 4, 'obliques': 4,
   };
 
+  String _s(String en, String fa) => appLanguage == 'fa' ? fa : en;
+
   Map<String, double> _weeklyCoverage() {
     final out = <String, double>{};
     final frequency = <String, int>{};
     var scheduled = false;
     if (fit.rotating) {
-      for (final r in fit.rotationRoutines) {
-        frequency[r.id] = 1;
+      // Count every occurrence in the ordered cycle, including intentional
+      // repeats of the same routine. Rest markers do not add training volume.
+      for (final step in fit.rotationSteps) {
+        if (step.startsWith('rest-')) continue;
+        final id = step.contains('#') ? step.substring(0, step.lastIndexOf('#')) : step;
+        frequency[id] = (frequency[id] ?? 0) + 1;
+        scheduled = true;
       }
-      scheduled = frequency.isNotEmpty;
     } else {
       for (var day = 1; day <= 7; day++) {
         for (final id in fit.planIdsOn(day)) {
@@ -45,6 +51,7 @@ class MuscleCoverageScreen extends StatelessWidget {
       final routine = fit.routineById(entry.key);
       if (routine == null || routine.archived) continue;
       for (final item in fit.routineSlots(routine)) {
+        if (!fit.countsForMuscles(item.ex.id)) continue;
         final sets = fit.routineSets(routine, item.slot) * entry.value;
         out[item.ex.primary] = (out[item.ex.primary] ?? 0) + sets;
         for (final muscle in item.ex.secondary) {
@@ -77,7 +84,7 @@ class MuscleCoverageScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: gc.bg,
         elevation: 0,
-        title: Text('Muscle coverage analysis', style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
+        title: Text(_s('Muscle coverage analysis', 'تحلیل پوشش عضلات'), style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 36),
@@ -87,14 +94,14 @@ class MuscleCoverageScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Planned weekly muscle coverage', style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
+                Text(_s('Planned muscle coverage', 'پوشش عضلات در برنامه'), style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
                 const SizedBox(height: 6),
                 Text(
                   fit.rotating
-                      ? 'Estimated from the active rotation. Each routine is counted once per cycle.'
+                      ? _s('Estimated from the active rotation cycle, including repeated routine steps.', 'بر اساس چرخه فعال تمرین محاسبه شده و تکرار روتین‌ها نیز لحاظ شده است.')
                       : hasSchedule
-                          ? 'Estimated from the routines assigned to each weekday.'
-                          : 'No weekly schedule found. Each active routine is counted once; assign routines to weekdays for a weekly estimate.',
+                          ? _s('Estimated from routines assigned to each weekday.', 'بر اساس روتین‌های اختصاص‌یافته به روزهای هفته محاسبه شده است.')
+                          : _s('No weekly schedule found. Each active routine is counted once; assign routines to weekdays for a weekly estimate.', 'برنامه هفتگی ثبت نشده است. هر روتین فعال یک‌بار محاسبه شده؛ برای برآورد هفتگی، روتین‌ها را به روزهای هفته اختصاص بده.'),
                   style: AppTheme.s(12, color: gc.textSecondary),
                 ),
                 const SizedBox(height: 16),
@@ -106,25 +113,25 @@ class MuscleCoverageScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Row(children: [
-                  _legendDot(gc.bgRaised2, 'None', gc),
+                  _legendDot(idleMuscle(gc), _s('None', 'بدون تمرین'), gc),
                   const SizedBox(width: 14),
-                  _legendDot(gc.warn, 'Partial', gc),
+                  _legendDot(heatRamp(gc, fit.heatTone)[1], _s('Low', 'کم'), gc),
                   const SizedBox(width: 14),
-                  _legendDot(heatRamp(gc, fit.heatTone).last, 'Near target', gc),
+                  _legendDot(heatRamp(gc, fit.heatTone).last, _s('Higher coverage', 'پوشش بیشتر'), gc),
                 ]),
               ],
             ),
           ),
           const SizedBox(height: 14),
           Row(children: [
-            Expanded(child: _metric(gc, missing.length.toString(), 'Not trained')),
+            Expanded(child: _metric(gc, missing.length.toString(), _s('Not trained', 'بدون پوشش'))),
             const SizedBox(width: 10),
-            Expanded(child: _metric(gc, low.length.toString(), 'Low coverage')),
+            Expanded(child: _metric(gc, low.length.toString(), _s('Low coverage', 'پوشش کم'))),
             const SizedBox(width: 10),
-            Expanded(child: _metric(gc, kMuscles.length.toString(), 'Muscle groups')),
+            Expanded(child: _metric(gc, kMuscles.length.toString(), _s('Muscle groups', 'گروه عضلانی'))),
           ]),
           const SizedBox(height: 18),
-          Text('Coverage by muscle', style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text)),
+          Text(_s('Coverage by muscle', 'میزان پوشش هر عضله'), style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text)),
           const SizedBox(height: 8),
           SoftCard(
             radius: 20,
@@ -164,23 +171,26 @@ class MuscleCoverageScreen extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 18),
-          Text('Suggested exercises to address gaps', style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text)),
+          Text(_s('Suggested exercises to address gaps', 'حرکات پیشنهادی برای جبران کمبودها'), style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text)),
           const SizedBox(height: 6),
-          Text('Suggestions target muscles with zero or low planned coverage. Add them only if recovery and total workload allow.',
+          Text(_s('Suggestions target muscles with zero or low planned coverage. Add them only if recovery and total workload allow.', 'این حرکات برای عضلات بدون پوشش یا کم‌تمرین پیشنهاد شده‌اند. اضافه‌کردن آن‌ها باید با ظرفیت ریکاوری و حجم کل تمرین هماهنگ باشد.'),
               style: AppTheme.s(12, color: gc.textSecondary)),
           const SizedBox(height: 10),
           if (gaps.isEmpty)
-            SoftCard(radius: 18, child: Text('No major coverage gaps detected by this screening rule.', style: AppTheme.s(13, color: gc.textSecondary)))
+            SoftCard(radius: 18, child: Text(_s('No major coverage gaps detected by this screening rule.', 'بر اساس معیار غربالگری فعلی، کمبود عمده‌ای در پوشش عضلات دیده نشد.'), style: AppTheme.s(13, color: gc.textSecondary)))
           else
             for (final muscle in gaps.take(6)) ...[
               _recommendationCard(gc, muscle, included),
               const SizedBox(height: 9),
             ],
           const SizedBox(height: 10),
-          Text('Method and limitations', style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
+          Text(_s('Method and limitations', 'روش محاسبه و محدودیت‌ها'), style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
           const SizedBox(height: 6),
           Text(
-            'Primary-muscle sets count as 1.0; each listed secondary muscle counts as 0.5. Reference targets are screening thresholds, not universal prescriptions. Exercise labels and muscle mappings come from the app catalog. This screen analyzes planned exposure, not actual muscle strength, hypertrophy, technique, effort, or recovery.',
+            _s(
+              'Primary-muscle sets count as 1.0; each listed secondary muscle counts as 0.5. Reference thresholds are screening rules, not universal prescriptions. This screen analyzes planned exposure, not actual strength, hypertrophy, technique, effort, or recovery.',
+              'ست عضله اصلی با ضریب ۱ و هر عضله ثانویه با ضریب ۰٫۵ محاسبه می‌شود. آستانه‌ها صرفاً معیار غربالگری هستند، نه نسخه تمرینی عمومی. این تحلیل میزان تمرین برنامه‌ریزی‌شده را می‌سنجد و قدرت واقعی، رشد عضله، تکنیک، شدت تلاش یا ریکاوری را اندازه‌گیری نمی‌کند.',
+            ),
             style: AppTheme.s(12, color: gc.textSecondary),
           ),
         ],
@@ -195,11 +205,11 @@ class MuscleCoverageScreen extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(t.muscle(muscle.id), style: AppTheme.f(14, weight: FontWeight.w800, color: gc.text)),
         const SizedBox(height: 4),
-        Text('Suggested addition: 2 sets per week to start', style: AppTheme.s(11, color: gc.textSecondary)),
+        Text(_s('Suggested addition: start with 2 sets per cycle', 'پیشنهاد اولیه: ۲ ست در هر چرخه'), style: AppTheme.s(11, color: gc.textSecondary)),
         if (candidates.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text('No unused primary-target exercise found in the built-in catalog.', style: AppTheme.s(12, color: gc.textSecondary)),
+            child: Text(_s('No unused primary-target exercise found in the built-in catalog.', 'حرکت استفاده‌نشده‌ای با هدف‌گیری مستقیم این عضله در بانک حرکات پیدا نشد.'), style: AppTheme.s(12, color: gc.textSecondary)),
           )
         else
           for (final exercise in candidates)
