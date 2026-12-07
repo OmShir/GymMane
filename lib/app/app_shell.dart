@@ -25,6 +25,7 @@ import '../screens/onboarding_screen.dart';
 import '../screens/places_screen.dart';
 import '../screens/plan_import_sheet.dart';
 import '../screens/progress_screen.dart';
+import '../screens/muscle_coverage_screen.dart';
 import '../screens/recovery_screen.dart';
 import '../screens/routes_screen.dart';
 import '../screens/routine_edit_screen.dart';
@@ -694,6 +695,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     switch (fit.route) {
       case 'progress':
         return ProgressScreen();
+      case 'muscle-coverage':
+        return const MuscleCoverageScreen();
       case 'train':
         return TrainScreen();
       case 'session':
